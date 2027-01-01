@@ -89,25 +89,26 @@ _CORRECTION_CUE_RE = re.compile(r"\b(?:instead|change|move|switch|actually)\b|\b
 _DOLLAR_AMOUNT_RE = re.compile(
     # Bare amounts only follow pay/for — or "at" when a money word follows,
     # since it otherwise collides with clock times ("arrive at 1500-1600").
-    r"\$\s?(\d[\d,]*)|\b(?:pay|for)\s+(\d{3,}(?:,\d{3})*)(?:-(\d{3,}(?:,\d{3})*))?(?![\d-])"
+    r"\$\s?(\d[\d,]*)|\b(?:pay|for)\s+\$?(\d{3,}(?:,\d{3})*)(?:-\$?(\d{3,}(?:,\d{3})*))?(?![\d-])"
     r"|\bat[ \t]+(\d{3,}(?:,\d{3})*)[ \t]+(?:total|dollars?|usd)\b"
 )
 
 
 _REJECTED_AMOUNT_RE = re.compile(
-    r"\b(?:not|never)\s+(?:for|paying|pay)\s+\$?(\d[\d,]*)(\s+or\s+(more|less))?"
+    r"\b(?:not|never)\s+(?:for|paying|pay)\s+\$?(\d[\d,]*)"
+    r"(\s+or\s+(more|less)(?:\s+than\s+\$?(\d[\d,]*))?)?"
 )
 
 
-def _operative_amount(text: str) -> Tuple[Optional[int], list]:
+def _operative_amount(text: str) -> Tuple[Optional[int], bool, list]:
     """The amount the customer means to pay: verb-attached (pay/for/at) first,
     else the first currency-signed figure ("$486 instead of $540" = $486).
-    Amounts the customer rejects ("not for 540") are stripped before scanning
-    and returned as (amount, direction) pairs — "or more" rejects that price
-    and anything higher, "or less" that price and anything lower — so a
-    rejected range covering what the stay costs can block booking."""
+    Returns (amount, verb_attached, rejections). Amounts the customer rejects
+    are stripped before scanning and returned as (amount, direction) pairs —
+    "or more" rejects that price and anything higher, "or less" that price and
+    anything lower, and a second bound ("or less than 600") replaces the first."""
     rejected = [
-        (int(m.group(1).replace(",", "")), m.group(3) or "more")
+        (int((m.group(4) or m.group(1)).replace(",", "")), m.group(3) or "more")
         for m in _REJECTED_AMOUNT_RE.finditer(text)
     ]
     text = _REJECTED_AMOUNT_RE.sub("", text)
@@ -120,7 +121,9 @@ def _operative_amount(text: str) -> Tuple[Optional[int], list]:
             for group in match.groups()[1:]:
                 if group:
                     verbal.append(int(group.replace(",", "")))
-    return (verbal[0] if verbal else (signed[0] if signed else None), rejected)
+    if verbal:
+        return verbal[0], True, rejected
+    return (signed[0] if signed else None), False, rejected
 
 
 def _bare_years(text: str):
@@ -365,7 +368,7 @@ class BookingAgent:
                 wants_discount = False
                 discount_waived = True
             counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
-            amount, rejected = None, []
+            amount, verb_attached, rejected = None, False, []
             if self.total is not None:
                 # Naming an amount other than the quoted (or discounted) total
                 # is a counter-offer, not acceptance at the quoted price. The
@@ -373,7 +376,7 @@ class BookingAgent:
                 # any discount offered.
                 undiscounted = quote_total(self.city, self.checkin, self.nights)
                 accepted = {undiscounted, int(round(undiscounted * (1 - DISCOUNT_RATE)))}
-                amount, rejected = _operative_amount(lowered)
+                amount, verb_attached, rejected = _operative_amount(lowered)
                 if amount is not None and amount not in accepted:
                     counter_offer = True
                 elif amount is None and any(
@@ -388,11 +391,13 @@ class BookingAgent:
             # the booking on a discount not yet offered — in the same breath.
             if confirming and not objecting and not counter_offer and not (wants_discount and not self.discount_offered):
                 discounted = int(round(quote_total(self.city, self.checkin, self.nights) * (1 - DISCOUNT_RATE)))
-                rejected_amounts = {r for r, _ in rejected}
-                if self.discount_offered and amount == undiscounted and (discounted in rejected_amounts or discount_waived):
-                    # The customer named the full price while declining the
-                    # discount — explicitly ("not for $486") or by waiving it
-                    # ("no discount"): book at the full price.
+                if self.discount_offered and amount == undiscounted and verb_attached and (
+                    discounted in {r for r, _ in rejected} or discount_waived
+                ):
+                    # The customer means to pay the full price while declining
+                    # the discount — explicitly ("not for $486") or by waiving
+                    # it ("no discount"): book at the full price. Merely
+                    # recounting the quote (no pay/for/at) keeps the discount.
                     self.total = amount
                 return self._book()
             if objecting or wants_discount:

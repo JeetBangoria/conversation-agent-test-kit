@@ -578,6 +578,22 @@ def test_rejected_ceiling_below_the_quote_blocks_booking():
     assert agent.state != CONFIRMED  # $486 falls inside the rejected range
 
 
+def test_recounting_the_quote_with_a_waiver_keeps_the_discount():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("The original was $540 — no discount code needed, book it")
+    assert agent.state == CONFIRMED
+    assert agent.total == 486  # recounting (no pay/for/at) is not choosing the full price
+
+
+def test_second_bound_of_a_rejected_range_governs():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540
+    agent.reply("Book it, but not for $500 or less than 600 dollars")
+    assert agent.state != CONFIRMED  # prices below 600 were ruled out
+
+
 def test_arrival_time_before_total_on_next_line_is_not_a_price():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")
