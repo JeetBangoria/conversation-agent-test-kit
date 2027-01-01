@@ -396,6 +396,36 @@ def test_discount_condition_with_consequence_is_not_a_waiver():
     assert "discount" in reply.lower()  # offered, not booked at full price
 
 
+def test_skipping_a_coupon_is_a_plain_waiver():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Book it with no discount; I'll skip the coupon")
+    assert agent.state == CONFIRMED
+    assert agent.total == 540
+
+
+def test_comma_formatted_amount_acceptance_books():
+    agent = BookingAgent()
+    agent.reply("New York, 2027-05-01, 13 nights")  # $2040
+    agent.reply("Yes, book it at $2,040")
+    assert agent.state == CONFIRMED
+
+
+def test_payment_limit_below_the_quote_blocks_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540
+    agent.reply("Yes, I can pay 200")  # bare amount, no currency sign
+    assert agent.state != CONFIRMED
+
+
+def test_year_correction_alongside_payment_talk_still_pins_down():
+    agent = BookingAgent()
+    agent.reply("New York, 2027-05-01, 13 nights")
+    reply = agent.reply("Yes, I can pay now, but make that 2028")
+    assert agent.state == QUOTE
+    assert "year" in reply.lower()
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")
