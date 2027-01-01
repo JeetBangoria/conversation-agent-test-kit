@@ -52,11 +52,11 @@ def test_parse_city_known_and_unknown():
 
 
 def test_parse_city_ignores_everyday_in_phrases():
-    # Unknown destinations must look like proper nouns; "in town" or "in the
-    # morning" are not places. Lowercase unknown cities fall back to the agent
-    # asking which city.
+    # "in town" / "in the morning" are not places; unknown cities are detected
+    # however they are capitalized.
     assert parse_city("Yes, I'll be in town then") == (None, None)
-    assert parse_city("somewhere in boston please") == (None, None)
+    assert parse_city("make it 5 nights in boston") == (None, "boston")
+    assert parse_city("In Boston, make it 5 nights") == (None, "boston")
 
 
 def test_quote_total_weekday_and_weekend_nights():
@@ -273,6 +273,69 @@ def test_conditional_discount_request_is_not_a_booking():
     reply = agent.reply("OK, but only with a discount")
     assert agent.state == QUOTE
     assert "discount" in reply.lower()  # offered, not booked at full price
+
+
+def test_questions_and_uncertainty_are_not_consent():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Can you confirm it's 3 nights in Paris?")
+    assert agent.state == QUOTE  # answered with the quote again, not booked
+    agent2 = BookingAgent()
+    agent2.reply("Paris, 2027-03-15, 3 nights")
+    reply2 = agent2.reply("I'm not sure about 3 nights in Paris")
+    assert agent2.state == QUOTE
+    assert "confirmation code" not in reply2.lower()
+
+
+def test_unparseable_date_correction_blocks_confirmation():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes, Paris works, but can we check in on March 18 instead?")
+    assert agent.state == QUOTE
+    assert "year" in reply.lower()  # asked to pin down the date
+    assert agent.checkin.isoformat() == "2027-03-15"  # unchanged
+
+
+def test_counter_offer_is_not_acceptance():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # 10% offered
+    reply = agent.reply("OK, but only with a 20% discount")
+    assert agent.state == CLOSED  # negotiation the agent cannot meet ends politely
+    agent2 = BookingAgent()
+    agent2.reply("Paris, 2027-03-15, 3 nights")
+    reply2 = agent2.reply("Yes, book it at the quoted price, no discount needed")
+    assert agent2.state == CONFIRMED  # declining a discount is just a yes
+
+
+def test_discount_condition_is_not_a_waiver():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes, but if there's no discount, I'll pass")
+    assert agent.state == QUOTE
+    assert "discount" in reply.lower()  # offered, not booked at full price
+
+
+def test_discount_question_after_offer_restates_quote():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # 10% offered -> $486
+    reply = agent.reply("Can you confirm the discount is applied?")
+    assert agent.state == QUOTE
+    assert "$486" in reply  # re-quoted with the discount, not closed
+
+
+def test_year_only_reply_does_not_book_old_date():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("can we check in on March 18 instead?")  # missing year: pinned down
+    reply = agent.reply("yes, 2027")
+    assert agent.state == QUOTE
+    assert agent.checkin.isoformat() == "2027-03-15"  # unchanged, still unpinned
+
+
+def test_later_in_phrases_do_not_hide_a_city():
+    assert parse_city("yes, in the morning works — actually make it in boston") == (None, "boston")
 
 
 def test_agent_never_echoes_customer_text_verbatim():

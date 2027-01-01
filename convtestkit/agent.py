@@ -68,6 +68,11 @@ _CONFIRM_RE = _intent_re(_CONFIRM_WORDS)
 _DECLINE_RE = _intent_re(_DECLINE_WORDS)
 _PRICE_RE = _intent_re(_PRICE_WORDS)
 _NEGATED_BOOK_RE = re.compile(r"\b(?:don'?t|do not)\s+book\b")
+_NO_DISCOUNT_RE = re.compile(r"\bno\s+discount\s+(?:needed|necessary|required)\b")
+_NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
+# The only discount ever offered is 10%: any other percentage is a counter-offer.
+_COUNTER_OFFER_RE = re.compile(r"\b(?!10\b)\d{1,2}\s*%")
+_MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b|\b20\d\d\b")  # month name or bare year
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -108,7 +113,10 @@ def parse_nights(text: str) -> Optional[int]:
 
 #: Words that commonly follow "in" but are not places.
 _IN_STOPWORDS = frozenset(
-    list(_MONTHS) + ["staying", "mind", "advance", "general", "particular", "total", "that", "this", "mid"]
+    list(_MONTHS) + [
+        "staying", "mind", "advance", "general", "particular", "total",
+        "that", "this", "mid", "the", "town", "city", "morning", "afternoon", "evening",
+    ]
 )
 
 
@@ -116,9 +124,9 @@ def parse_city(text: str) -> Tuple[Optional[str], Optional[str]]:
     """Return (known_city, unknown_city). Exactly one is set when a city is mentioned.
 
     With several known cities in one utterance ("London, not Paris"), the
-    earliest mention wins. Unknown cities must look like proper nouns
-    ("in Boston") — otherwise everyday phrases like "in town" or "in the
-    morning" would read as destinations.
+    earliest mention wins. Unknown destinations are only guessed from "in X"
+    when X is not an everyday in-word ("in town", "in the morning") — see
+    _IN_STOPWORDS.
     """
     lowered = text.lower()
     best: Optional[Tuple[int, str]] = None
@@ -128,11 +136,10 @@ def parse_city(text: str) -> Tuple[Optional[str], Optional[str]]:
             best = (match.start(), city)
     if best:
         return best[1], None
-    match = re.search(r"\bin\s+([A-Z][a-z]+)", text)
-    if match:
+    for match in re.finditer(r"\bin\s+([a-z]+)", lowered):
         candidate = match.group(1)
-        if candidate.lower() not in _IN_STOPWORDS and len(candidate) > 2:
-            return None, candidate.lower()
+        if candidate not in _IN_STOPWORDS and len(candidate) > 2:
+            return None, candidate
     return None, None
 
 
@@ -266,19 +273,36 @@ class BookingAgent:
             # the revised quote, never a booking or a close.
             if changed:
                 return self._quote()
+            if found_date is None and _MONTHISH_RE.search(lowered):
+                # A date correction we could not parse (no year): confirm
+                # nothing until the date is pinned down.
+                return (
+                    "Happy to move the date — could you give me the full new date, "
+                    "including the year?"
+                )
             if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
                 return self._close()
             objecting = _PRICE_RE.search(lowered) is not None
             confirming = _CONFIRM_RE.search(lowered) is not None
-            wants_discount = "discount" in lowered
+            is_question = lowered.rstrip().endswith("?")
+            if is_question or _NOT_SURE_RE.search(lowered):
+                # A question about the quote — or an explicit "not sure" — is
+                # not consent.
+                confirming = False
+            wants_discount = "discount" in lowered and not _NO_DISCOUNT_RE.search(lowered)
+            counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
             # Price objections take precedence over confirmation: never book
-            # someone objecting to the price — or conditioning the booking on
-            # a discount not yet offered — in the same breath.
-            if confirming and not objecting and not (wants_discount and not self.discount_offered):
+            # someone objecting to the price, counter-offering, or conditioning
+            # the booking on a discount not yet offered — in the same breath.
+            if confirming and not objecting and not counter_offer and not (wants_discount and not self.discount_offered):
                 return self._book()
             if objecting or wants_discount:
                 if not self.discount_offered:
                     return self._discount()
+                if is_question:
+                    # "Can you confirm the discount is applied?" — answer by
+                    # re-stating the discounted quote, never by closing.
+                    return self._quote()
                 return self._close()
 
         if self.city and self.checkin and self.nights:
