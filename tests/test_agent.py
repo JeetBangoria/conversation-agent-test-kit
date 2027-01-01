@@ -508,6 +508,20 @@ def test_at_amount_with_money_word_is_a_counter_offer():
     assert agent.state != CONFIRMED
 
 
+def test_verb_attached_amount_wins_over_a_repeated_quote():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540
+    agent.reply("Yes, the quote is $540. Book it for 450")
+    assert agent.state != CONFIRMED  # 450 is the operative counter-offer
+
+
+def test_arrival_time_before_total_on_next_line_is_not_a_price():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Yes, book it. I arrive at 1500\nTotal is fine")
+    assert agent.state == CONFIRMED
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

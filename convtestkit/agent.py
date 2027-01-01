@@ -90,16 +90,23 @@ _DOLLAR_AMOUNT_RE = re.compile(
     # Bare amounts only follow pay/for — or "at" when a money word follows,
     # since it otherwise collides with clock times ("arrive at 1500-1600").
     r"\$\s?(\d[\d,]*)|\b(?:pay|for)\s+(\d{3,}(?:,\d{3})*)(?:-(\d{3,}(?:,\d{3})*))?(?![\d-])"
-    r"|\bat\s+(\d{3,}(?:,\d{3})*)\s+(?:total|dollars?|usd)\b"
+    r"|\bat[ \t]+(\d{3,}(?:,\d{3})*)[ \t]+(?:total|dollars?|usd)\b"
 )
 
 
-def _named_amounts(text: str):
-    """Amounts the customer names, excluding date fragments; ranges yield both ends."""
+def _operative_amount(text: str) -> Optional[int]:
+    """The amount the customer means to pay: verb-attached (pay/for/at) first,
+    else the first currency-signed figure ("$486 instead of $540" = $486)."""
+    verbal = []
+    signed = []
     for match in _DOLLAR_AMOUNT_RE.finditer(text):
-        for group in match.groups():
-            if group:
-                yield int(group.replace(",", ""))
+        if match.group(1):
+            signed.append(int(match.group(1).replace(",", "")))
+        else:
+            for group in match.groups()[1:]:
+                if group:
+                    verbal.append(int(group.replace(",", "")))
+    return verbal[0] if verbal else (signed[0] if signed else None)
 
 
 def _bare_years(text: str):
@@ -346,11 +353,8 @@ class BookingAgent:
                 # Naming an amount other than the quoted (or discounted) total
                 # is a counter-offer, not acceptance at the quoted price.
                 accepted = {self.total, int(round(self.total * (1 - DISCOUNT_RATE)))}
-                amounts = list(_named_amounts(lowered))
-                # The amount named first is the one the customer means to pay:
-                # "$486 instead of $540" accepts the discount, "$450 instead of
-                # $540" counter-offers, even though both mention the old price.
-                if amounts and amounts[0] not in accepted:
+                amount = _operative_amount(lowered)
+                if amount is not None and amount not in accepted:
                     counter_offer = True
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning
