@@ -357,6 +357,23 @@ def test_discount_absence_in_the_quote_is_a_request():
     assert "discount" in reply.lower()  # offered, not booked at full price
 
 
+def test_with_no_discount_is_a_waiver_not_a_request():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Yes, book it with no discount")
+    assert agent.state == CONFIRMED
+    assert agent.total == 540
+
+
+def test_year_correction_wins_even_when_it_matches_the_total():
+    agent = BookingAgent()
+    agent.reply("New York, 2027-05-01, 13 nights")  # quoted total happens to be $2040
+    assert agent.total == 2040
+    reply = agent.reply("Yes, but in 2040 instead")
+    assert agent.state == QUOTE
+    assert "year" in reply.lower()  # pinned down, not booked with old dates
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

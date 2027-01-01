@@ -72,13 +72,15 @@ _NO_DISCOUNT_RE = re.compile(r"\bno\s+discount\b")
 # ...unless "no discount" describes the quote itself ("if there's no discount",
 # "the quote shows no discount") — that is a request, not a waiver.
 _DISCOUNT_ABSENCE_RE = re.compile(
-    r"(?:there'?s|there\s+is|if|shows?|with|has|includes?|applied)\s+(?:a\s+|any\s+)?no\s+discount\b"
+    r"(?:there'?s|there\s+is|if|shows?|see|has|includes?|applied)\s+(?:a\s+|any\s+)?no\s+discount\b"
 )
 _NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
 # The only discount ever offered is 10%: any other percentage is a counter-offer.
 _COUNTER_OFFER_RE = re.compile(r"\b(?!10\b)\d{1,2}\s*%")
 _MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b")
 _YEAR_RE = re.compile(r"\b20\d\d\b")
+# With a money cue nearby, a 4-digit number is the customer repeating the price.
+_MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd)\b")
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -282,9 +284,9 @@ class BookingAgent:
                 return self._quote()
             if found_date is None and (
                 _MONTHISH_RE.search(lowered)
-                # A bare year keeps the date correction unpinned — but a 4-digit
-                # number equal to the quote is the customer repeating the price.
-                or any(m.group(0) != str(self.total) for m in _YEAR_RE.finditer(lowered))
+                # A bare year keeps the date correction unpinned, unless money
+                # cues make clear the number is the quoted price.
+                or (_YEAR_RE.search(lowered) and not _MONEY_CUE_RE.search(lowered))
             ):
                 # A date correction we could not parse (no year): confirm
                 # nothing until the date is pinned down.
