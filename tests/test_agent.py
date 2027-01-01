@@ -527,6 +527,22 @@ def test_rejected_price_never_counts_as_acceptance():
     assert agent2.state == CONFIRMED
 
 
+def test_price_limit_alone_blocks_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540
+    agent.reply("Book it, but not for $500 or more")
+    assert agent.state != CONFIRMED  # the limit covers the quote; nothing accepted
+
+
+def test_insisting_on_the_full_price_books_at_the_full_price():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Book it for $540, not for $486")
+    assert agent.state == CONFIRMED
+    assert agent.total == 540  # the discount was explicitly declined
+
+
 def test_arrival_time_before_total_on_next_line_is_not_a_price():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")
