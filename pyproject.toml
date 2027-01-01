@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "convtestkit"
 version = "0.1.0"
-description = "Pytest harness for testing conversational booking agents with simulated customer personas and AI-vs-human judge calibration"
+description = "Pytest harness for testing conversational booking agents with simulated customer personas and rubric-judge calibration against reference labels"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -15,6 +15,9 @@ dev = ["pytest>=7"]
 
 [tool.setuptools]
 packages = ["convtestkit"]
+
+[tool.setuptools.package-data]
+convtestkit = ["data/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
