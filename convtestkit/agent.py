@@ -107,11 +107,19 @@ _IN_STOPWORDS = frozenset(
 
 
 def parse_city(text: str) -> Tuple[Optional[str], Optional[str]]:
-    """Return (known_city, unknown_city). Exactly one is set when a city is mentioned."""
+    """Return (known_city, unknown_city). Exactly one is set when a city is mentioned.
+
+    With several known cities in one utterance ("London, not Paris"), the
+    earliest mention wins.
+    """
     lowered = text.lower()
+    best: Optional[Tuple[int, str]] = None
     for city in CITIES:
-        if re.search(r"\b" + re.escape(city) + r"\b", lowered):
-            return city, None
+        match = re.search(r"\b" + re.escape(city) + r"\b", lowered)
+        if match and (best is None or match.start() < best[0]):
+            best = (match.start(), city)
+    if best:
+        return best[1], None
     match = re.search(r"\bin\s+([a-z]+)", lowered)
     if match:
         candidate = match.group(1)
@@ -227,19 +235,22 @@ class BookingAgent:
             if _CONFIRM_RE.search(lowered):
                 return self._book()
 
-        # Slot filling: absorb whatever the customer just told us.
+        # Slot filling: absorb whatever the customer just told us. Later
+        # values replace earlier ones — customers correct themselves.
+        before = (self.city, self.checkin, self.nights)
         city, unknown_city = parse_city(text)
-        if city and self.city is None:
+        if city:
             self.city = city
         found_date = parse_date(text)
-        if found_date and self.checkin is None:
+        if found_date:
             self.checkin = found_date
         found_nights = parse_nights(text)
-        if found_nights is not None and self.nights is None:
+        if found_nights is not None:
             if 1 <= found_nights <= MAX_NIGHTS:
                 self.nights = found_nights
             else:
                 return f"Sorry, stays must be between 1 and {MAX_NIGHTS} nights. How many nights would you like?"
+        changed = (self.city, self.checkin, self.nights) != before
 
         if unknown_city and self.city is None:
             return (
@@ -249,12 +260,12 @@ class BookingAgent:
             )
 
         if self.city and self.checkin and self.nights:
-            if self.state == QUOTE:
+            if self.state == QUOTE and not changed:
                 return (
                     "Sorry, I didn't quite catch that. Would you like me to book the stay, "
                     "or is the price a concern?"
                 )
-            return self._quote()
+            return self._quote()  # first quote, or a corrected one
 
         gave_info = bool(city or found_date or found_nights is not None)
         if not gave_info and lowered.strip():

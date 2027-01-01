@@ -190,6 +190,19 @@ def test_followup_after_decline_keeps_final_state():
     assert "$" not in reply
 
 
+def test_customer_can_correct_details_before_deciding():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540 quote
+    reply = agent.reply("Actually, make it 5 nights please")
+    assert "$936" in reply  # 4 weekday nights at $180 + one Friday at $216
+    assert agent.state == QUOTE
+    reply2 = agent.reply("And London, not Paris")
+    assert "$858" in reply2  # same nights at London's $165 rate
+    final = agent.reply("Yes, perfect")
+    assert agent.state == CONFIRMED
+    assert "confirmation code" in final.lower()
+
+
 def test_agent_never_echoes_customer_text_verbatim():
     agent = BookingAgent()
     lines = ["Paris", "2027-03-15, 3 nights", "yes"]
