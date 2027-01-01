@@ -374,6 +374,28 @@ def test_year_correction_wins_even_when_it_matches_the_total():
     assert "year" in reply.lower()  # pinned down, not booked with old dates
 
 
+def test_payment_amount_matching_the_quote_confirms():
+    agent = BookingAgent()
+    agent.reply("New York, 2027-05-01, 13 nights")
+    agent.reply("I can pay 2040. Go ahead and book it.")
+    assert agent.state == CONFIRMED
+
+
+def test_naming_a_lower_price_is_a_counter_offer():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540
+    agent.reply("Yes, book it for $2000")
+    assert agent.state != CONFIRMED  # never books above what the customer accepted
+
+
+def test_discount_condition_with_consequence_is_not_a_waiver():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes, but with no discount, I'll have to pass")
+    assert agent.state == QUOTE
+    assert "discount" in reply.lower()  # offered, not booked at full price
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

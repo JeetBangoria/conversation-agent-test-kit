@@ -73,6 +73,7 @@ _NO_DISCOUNT_RE = re.compile(r"\bno\s+discount\b")
 # "the quote shows no discount") — that is a request, not a waiver.
 _DISCOUNT_ABSENCE_RE = re.compile(
     r"(?:there'?s|there\s+is|if|shows?|see|has|includes?|applied)\s+(?:a\s+|any\s+)?no\s+discount\b"
+    r"|\bno\s+discount\b[^.!?]{0,30}\b(?:pass|walk|cancel|skip)\b"
 )
 _NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
 # The only discount ever offered is 10%: any other percentage is a counter-offer.
@@ -80,7 +81,8 @@ _COUNTER_OFFER_RE = re.compile(r"\b(?!10\b)\d{1,2}\s*%")
 _MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b")
 _YEAR_RE = re.compile(r"\b20\d\d\b")
 # With a money cue nearby, a 4-digit number is the customer repeating the price.
-_MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd)\b")
+_MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd|pay(?:ing)?)\b")
+_DOLLAR_AMOUNT_RE = re.compile(r"\$\s?(\d+)")
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -307,6 +309,13 @@ class BookingAgent:
             if _NO_DISCOUNT_RE.search(lowered) and not _DISCOUNT_ABSENCE_RE.search(lowered):
                 wants_discount = False
             counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
+            amount = _DOLLAR_AMOUNT_RE.search(lowered)
+            if amount and self.total is not None:
+                # Naming a dollar figure other than the quoted (or discounted)
+                # total is a counter-offer, not acceptance at the quoted price.
+                accepted = {self.total, int(round(self.total * (1 - DISCOUNT_RATE)))}
+                if int(amount.group(1)) not in accepted:
+                    counter_offer = True
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning
             # the booking on a discount not yet offered — in the same breath.
