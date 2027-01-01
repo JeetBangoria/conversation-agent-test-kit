@@ -104,20 +104,32 @@ def _operative_amount(text: str) -> Tuple[Optional[int], bool, list]:
     """The amount the customer means to pay: verb-attached (pay/for/at) first,
     else the first currency-signed figure ("$486 instead of $540" = $486).
     Returns (amount, verb_attached, rejections). Amounts the customer rejects
-    are stripped before scanning and returned as (amount, direction) pairs —
-    "or more" rejects that price and anything higher, "or less" that price and
-    anything lower, and a second bound ("or less than 600") replaces the first."""
-    rejected = [
-        (int((m.group(4) or m.group(1)).replace(",", "")), m.group(3) or "more")
-        for m in _REJECTED_AMOUNT_RE.finditer(text)
-    ]
+    are stripped before scanning; the named amount is kept as an exact
+    rejection and any range ("or more" / "or less than 600") as a directional
+    one, so rejecting exactly what the stay costs always blocks booking.
+    Verb-attached amounts in an "instead of / rather than" clause describe
+    what is being replaced, not the offer."""
+    rejected = []
+    for m in _REJECTED_AMOUNT_RE.finditer(text):
+        first = int(m.group(1).replace(",", ""))
+        if m.group(3) and m.group(4):
+            rejected.append((first, "exact"))
+            rejected.append((int(m.group(4).replace(",", "")), m.group(3)))
+        elif m.group(3):
+            rejected.append((first, m.group(3)))
+        else:
+            rejected.append((first, "exact"))
     text = _REJECTED_AMOUNT_RE.sub("", text)
+    replaced_from = len(text)
+    marker = re.search(r"\b(?:instead\s+of|rather\s+than|as\s+opposed\s+to)\b", text)
+    if marker:
+        replaced_from = marker.start()
     verbal = []
     signed = []
     for match in _DOLLAR_AMOUNT_RE.finditer(text):
         if match.group(1):
             signed.append(int(match.group(1).replace(",", "")))
-        else:
+        elif match.start() < replaced_from:
             for group in match.groups()[1:]:
                 if group:
                     verbal.append(int(group.replace(",", "")))
@@ -380,11 +392,14 @@ class BookingAgent:
                 if amount is not None and amount not in accepted:
                     counter_offer = True
                 elif amount is None and any(
-                    (r <= self.total) if direction == "more" else (self.total <= r)
+                    r == self.total
+                    if direction == "exact"
+                    else (r <= self.total) if direction == "more" else (self.total <= r)
                     for r, direction in rejected
                 ):
-                    # "Book it, but not for $500 or more/less" — a rejected
-                    # range covering what the stay costs: nothing was accepted.
+                    # "Book it, but not for $540" — the customer ruled out a
+                    # price the stay costs, or a range covering it: nothing
+                    # was actually accepted.
                     counter_offer = True
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning

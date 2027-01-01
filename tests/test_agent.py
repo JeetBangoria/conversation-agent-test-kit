@@ -594,6 +594,21 @@ def test_second_bound_of_a_rejected_range_governs():
     assert agent.state != CONFIRMED  # prices below 600 were ruled out
 
 
+def test_amount_after_instead_of_is_not_the_offer():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Book it at $450 instead of the quote for $540")
+    assert agent.state != CONFIRMED  # $450 is the counter-offer, not acceptance
+
+
+def test_rejecting_the_exact_quote_price_blocks_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")  # $540
+    agent.reply("Book it, but not for $540 or less than $500")
+    assert agent.state != CONFIRMED  # $540 was ruled out explicitly
+
+
 def test_arrival_time_before_total_on_next_line_is_not_a_price():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")
