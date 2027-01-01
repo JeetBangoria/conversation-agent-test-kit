@@ -60,6 +60,38 @@ def test_max_turns_cap_produces_incomplete():
     assert convo.customer_turns == 5
 
 
+class _QuickBooker:
+    """Books on its second message: details first, then confirmation."""
+
+    name = "quick"
+    seed = 0
+    finished = False
+
+    def __init__(self):
+        self._confirmed = False
+
+    def start(self):
+        return "Paris, 2027-03-15, 2 nights"
+
+    def reply(self, agent_text):
+        if not self._confirmed:
+            self._confirmed = True
+            return "Yes, perfect"
+        return "Thanks!"
+
+
+def test_closing_thanks_never_exceeds_the_turn_cap():
+    convo = simulate(_QuickBooker(), BookingAgent(), max_turns=2)
+    assert convo.outcome == BOOKED
+    assert convo.customer_turns == 2  # the thank-you is dropped, not appended
+
+
+def test_closing_thanks_kept_when_budget_allows():
+    convo = simulate(_QuickBooker(), BookingAgent(), max_turns=3)
+    assert convo.outcome == BOOKED
+    assert convo.customer_turns == 3  # details, confirmation, thank-you
+
+
 def test_batch_covers_multiple_outcomes():
     conversations = [
         convo

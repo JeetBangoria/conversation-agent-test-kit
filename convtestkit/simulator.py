@@ -33,7 +33,7 @@ def simulate(
     messages = [Message(AGENT, agent.opening())]
     text: Optional[str] = customer.start()
 
-    for _ in range(max_turns):
+    for turn in range(max_turns):
         assert text is not None
         messages.append(Message(CUSTOMER, text))
         if customer.finished:
@@ -44,7 +44,9 @@ def simulate(
 
         if agent.state == CONFIRMED:
             closing = customer.reply(answer)
-            if closing:
+            # The thank-you is a customer message too: only add it when the
+            # turn budget has room, so transcripts never exceed max_turns.
+            if closing and turn + 2 <= max_turns:
                 messages.append(Message(CUSTOMER, closing))
             return _end(customer, BOOKED, messages)
         if agent.state == CLOSED:
