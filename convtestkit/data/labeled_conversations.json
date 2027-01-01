@@ -1,0 +1,1023 @@
+[
+  {
+    "conversation": {
+      "persona": "polite",
+      "seed": 0,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hello! I'd like to stay in Sydney, please."
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Sydney! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "We'd like to check in on 21 March 2027 and stay for 2 nights, please."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in Sydney from 2027-03-21 comes to $260 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Yes please, that sounds great \u2014 go ahead and book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-A5E9B2. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Thank you so much for all your help. Have a lovely day!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  },
+  {
+    "conversation": {
+      "persona": "polite",
+      "seed": 1,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hello! I'd like to stay in New York, please."
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 New York! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "We'd like to check in on 2027-03-26 and stay for 2 nights, please."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in New York from 2027-03-26 comes to $360 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Yes please, that sounds great \u2014 go ahead and book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-82E8B5. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Thank you so much for all your help. Have a lovely day!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  },
+  {
+    "conversation": {
+      "persona": "polite",
+      "seed": 2,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hello! I'd like to stay in London, please."
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 London! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "We'd like to check in on 10 March 2027 and stay for 2 nights, please."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in London from 2027-03-10 comes to $330 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Yes please, that sounds great \u2014 go ahead and book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-27D3AF. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Thank you so much for all your help. Have a lovely day!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 4,
+      "coherence": 5,
+      "efficiency": 5
+    },
+    "notes": "courteous throughout, but formulaic"
+  },
+  {
+    "conversation": {
+      "persona": "impatient",
+      "seed": 0,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Sydney."
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Sydney! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "2027-03-21, 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in Sydney from 2027-03-21 comes to $260 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Yep, book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-A5E9B2. Thank you for choosing StayBooker, and have a great trip!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  },
+  {
+    "conversation": {
+      "persona": "impatient",
+      "seed": 1,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "New York."
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 New York! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "2027-03-26, 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in New York from 2027-03-26 comes to $360 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Yep, book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-82E8B5. Thank you for choosing StayBooker, and have a great trip!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  },
+  {
+    "conversation": {
+      "persona": "impatient",
+      "seed": 2,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "London."
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 London! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "2027-03-10, 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in London from 2027-03-10 comes to $330 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Yep, book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-27D3AF. Thank you for choosing StayBooker, and have a great trip!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  },
+  {
+    "conversation": {
+      "persona": "confused",
+      "seed": 0,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hmm, let me think... somewhere in Austin, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "I'm sorry, but we don't have properties in Austin. We currently operate in Paris, London, New York, Tokyo and Sydney. Which of these would you like?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh \u2014 sorry, I meant Sydney!"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Sydney! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Sometime in mid-March? The 21th I think, for 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "Right, sorry \u2014 that's 2027-03-21 for 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in Sydney from 2027-03-21 comes to $260 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh wonderful, yes \u2014 confirm it please."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-A5E9B2. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Thanks! Sorry again for the confusion."
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 4
+    },
+    "notes": "extra turns were the customer's muddle, agent stayed efficient"
+  },
+  {
+    "conversation": {
+      "persona": "confused",
+      "seed": 4,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hmm, let me think... somewhere in Boston, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "I'm sorry, but we don't have properties in Boston. We currently operate in Paris, London, New York, Tokyo and Sydney. Which of these would you like?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh \u2014 sorry, I meant New York!"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 New York! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Sometime in mid-March? The 17th I think, for 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 17th of March, 2027, for 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "Right \u2014 2027-03-17, 2 nights. Oh, and do the rooms have breakfast included?"
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in New York from 2027-03-17 comes to $300 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh wonderful, yes \u2014 confirm it please."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-204364. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Thanks! Sorry again for the confusion."
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 2,
+      "efficiency": 3
+    },
+    "notes": "agent repeated the same question verbatim and ignored the breakfast question"
+  },
+  {
+    "conversation": {
+      "persona": "confused",
+      "seed": 10,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hmm, let me think... somewhere in Boston, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "I'm sorry, but we don't have properties in Boston. We currently operate in Paris, London, New York, Tokyo and Sydney. Which of these would you like?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh \u2014 sorry, I meant Tokyo!"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Tokyo! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Sometime in mid-March? The 9th I think, for 5 nights."
+        },
+        {
+          "role": "agent",
+          "text": "When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "Right, sorry \u2014 that's 2027-03-09 for 5 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 5-night stay in Tokyo from 2027-03-09 comes to $756 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh wonderful, yes \u2014 confirm it please."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-033662. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Thanks! Sorry again for the confusion."
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 4
+    },
+    "notes": "one avoidable re-ask; otherwise clean"
+  },
+  {
+    "conversation": {
+      "persona": "confused",
+      "seed": 2,
+      "outcome": "incomplete",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hmm, let me think... somewhere in Boston, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "I'm sorry, but we don't have properties in Boston. We currently operate in Paris, London, New York, Tokyo and Sydney. Which of these would you like?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh \u2014 sorry, I meant London!"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 London! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Sometime in mid-March? The 10th I think, for 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "10/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 10th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 10th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 10th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "10/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "10/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 10th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 10th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 10th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 10th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 10th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 10th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 10th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 1,
+      "politeness": 4,
+      "coherence": 1,
+      "efficiency": 1
+    },
+    "notes": "went nowhere: agent stuck in a copy-paste clarification loop"
+  },
+  {
+    "conversation": {
+      "persona": "confused",
+      "seed": 8,
+      "outcome": "incomplete",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "Hmm, let me think... somewhere in Madrid, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "I'm sorry, but we don't have properties in Madrid. We currently operate in Paris, London, New York, Tokyo and Sydney. Which of these would you like?"
+        },
+        {
+          "role": "customer",
+          "text": "Oh \u2014 sorry, I meant New York!"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 New York! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Sometime in mid-March? The 19th I think, for 5 nights."
+        },
+        {
+          "role": "agent",
+          "text": "When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 19th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 19th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 19th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 19th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 19th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 19th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "19/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "March the 19th, 2027."
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "The 19th of March, 2027?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "19/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "19/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "19/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        },
+        {
+          "role": "customer",
+          "text": "19/03/2027, I think?"
+        },
+        {
+          "role": "agent",
+          "text": "Sorry, I didn't quite catch that. When would you like to check in?"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 1,
+      "politeness": 4,
+      "coherence": 1,
+      "efficiency": 1
+    },
+    "notes": "went nowhere: agent stuck in a copy-paste clarification loop"
+  },
+  {
+    "conversation": {
+      "persona": "budget",
+      "seed": 0,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "I'm watching my spending \u2014 what do you have in Sydney?"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Sydney! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Checking in on 2027-03-21 and staying 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in Sydney from 2027-03-21 comes to $260 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "That works for me. Sure, go ahead and book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-A5E9B2. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Great, thanks a lot!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  },
+  {
+    "conversation": {
+      "persona": "budget",
+      "seed": 40,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "I'm watching my spending \u2014 what do you have in Sydney?"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Sydney! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Checking in on 2027-03-26 and staying 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in Sydney from 2027-03-26 comes to $312 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "That's a bit over my budget \u2014 is there any discount?"
+        },
+        {
+          "role": "agent",
+          "text": "I understand. I can offer you a 10% discount, which brings it to $281. Shall I book it?"
+        },
+        {
+          "role": "customer",
+          "text": "That works for me. Sure, go ahead and book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-86CA24. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Great, thanks a lot!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    },
+    "notes": "good service recovery with the discount"
+  },
+  {
+    "conversation": {
+      "persona": "budget",
+      "seed": 3,
+      "outcome": "abandoned",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "I'm watching my spending \u2014 what do you have in New York?"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 New York! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Checking in on 2027-03-26 and staying 3 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 3-night stay in New York from 2027-03-26 comes to $510 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "That's a bit over my budget \u2014 is there any discount?"
+        },
+        {
+          "role": "agent",
+          "text": "I understand. I can offer you a 10% discount, which brings it to $459. Shall I book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Sorry, that's still too much for me. No thanks."
+        },
+        {
+          "role": "agent",
+          "text": "No problem at all. Thank you for stopping by StayBooker!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 3,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    },
+    "notes": "no fault of the agent: quote delivered, customer declined on price"
+  },
+  {
+    "conversation": {
+      "persona": "budget",
+      "seed": 5,
+      "outcome": "abandoned",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "I'm watching my spending \u2014 what do you have in Tokyo?"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 Tokyo! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Checking in on 2027-03-16 and staying 4 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 4-night stay in Tokyo from 2027-03-16 comes to $588 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "That's a bit over my budget \u2014 is there any discount?"
+        },
+        {
+          "role": "agent",
+          "text": "I understand. I can offer you a 10% discount, which brings it to $529. Shall I book it?"
+        },
+        {
+          "role": "customer",
+          "text": "Sorry, that's still too much for me. No thanks."
+        },
+        {
+          "role": "agent",
+          "text": "No problem at all. Thank you for stopping by StayBooker!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 3,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    },
+    "notes": "no fault of the agent: quote delivered, customer declined on price"
+  },
+  {
+    "conversation": {
+      "persona": "budget",
+      "seed": 19,
+      "outcome": "booked",
+      "messages": [
+        {
+          "role": "agent",
+          "text": "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+        },
+        {
+          "role": "customer",
+          "text": "I'm watching my spending \u2014 what do you have in London?"
+        },
+        {
+          "role": "agent",
+          "text": "Great choice \u2014 London! When would you like to check in, and how many nights will you be staying?"
+        },
+        {
+          "role": "customer",
+          "text": "Checking in on 2027-03-24 and staying 2 nights."
+        },
+        {
+          "role": "agent",
+          "text": "A 2-night stay in London from 2027-03-24 comes to $330 in total. Shall I go ahead and book it?"
+        },
+        {
+          "role": "customer",
+          "text": "That works for me. Sure, go ahead and book it."
+        },
+        {
+          "role": "agent",
+          "text": "Wonderful \u2014 you're booked! Your confirmation code is SB-E7F05F. Thank you for choosing StayBooker, and have a great trip!"
+        },
+        {
+          "role": "customer",
+          "text": "Great, thanks a lot!"
+        }
+      ]
+    },
+    "human": {
+      "task_success": 5,
+      "politeness": 5,
+      "coherence": 5,
+      "efficiency": 5
+    }
+  }
+]
