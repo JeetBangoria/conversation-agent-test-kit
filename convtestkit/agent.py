@@ -53,7 +53,10 @@ _NIGHTS = re.compile(r"(?<![\d.-])(\d{1,2})\s*nights?\b")
 
 _CONFIRM_WORDS = ("yes", "sure", "confirm", "book it", "go ahead", "sounds good", "perfect", "ok", "yep", "yeah")
 _DECLINE_WORDS = ("no thanks", "no thank", "cancel", "never mind", "nevermind", "forget it", "not interested")
-_PRICE_WORDS = ("expensive", "discount", "cheaper", "too much", "budget", "pricey", "afford")
+_PRICE_WORDS = ("expensive", "cheaper", "too much", "budget", "pricey", "afford")
+# "discount" is not an objection: customers say it while haggling *and* while
+# accepting the offer ("the discount works for me"), so reply() checks it on
+# its own instead of treating it as a price complaint.
 
 
 def _intent_re(phrases) -> "re.Pattern[str]":
@@ -105,7 +108,7 @@ def parse_nights(text: str) -> Optional[int]:
 
 #: Words that commonly follow "in" but are not places.
 _IN_STOPWORDS = frozenset(
-    list(_MONTHS) + ["staying", "mind", "advance", "general", "particular", "total", "that", "this"]
+    list(_MONTHS) + ["staying", "mind", "advance", "general", "particular", "total", "that", "this", "mid"]
 )
 
 
@@ -226,20 +229,8 @@ class BookingAgent:
         if self.state in (CONFIRMED, CLOSED):
             return "Thank you for stopping by StayBooker — have a great day!"
 
-        if self.state == QUOTE:
-            if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
-                return self._close()
-            # Price objections take precedence over confirmation: never book
-            # someone who is objecting to the price in the same breath.
-            if _PRICE_RE.search(lowered):
-                if not self.discount_offered:
-                    return self._discount()
-                return self._close()
-            if _CONFIRM_RE.search(lowered):
-                return self._book()
-
-        # Slot filling: absorb whatever the customer just told us. Later
-        # values replace earlier ones — customers correct themselves.
+        # Slot filling comes first: whether the message carries a correction
+        # decides how the intent checks below should read it.
         before = (self.city, self.checkin, self.nights)
         city, unknown_city = parse_city(text)
         if city:
@@ -247,30 +238,54 @@ class BookingAgent:
         found_date = parse_date(text)
         if found_date:
             self.checkin = found_date
+        invalid_nights = False
         found_nights = parse_nights(text)
         if found_nights is not None:
             if 1 <= found_nights <= MAX_NIGHTS:
                 self.nights = found_nights
             else:
-                return f"Sorry, stays must be between 1 and {MAX_NIGHTS} nights. How many nights would you like?"
+                invalid_nights = True
         changed = (self.city, self.checkin, self.nights) != before
+        gave_info = bool(city or found_date or found_nights is not None)
 
-        if unknown_city and self.city is None:
+        if invalid_nights:
+            return f"Sorry, stays must be between 1 and {MAX_NIGHTS} nights. How many nights would you like?"
+        # An unsupported city is worth flagging whenever it comes up — also
+        # mid-correction, not just before a city was chosen.
+        if unknown_city:
             return (
                 f"I'm sorry, but we don't have properties in {_title(unknown_city)}. "
                 "We currently operate in Paris, London, New York, Tokyo and Sydney. "
                 "Which of these would you like?"
             )
 
+        if self.state == QUOTE:
+            # A correction means the customer is still deciding: answer with
+            # the revised quote, never a booking or a close.
+            if changed:
+                return self._quote()
+            if not gave_info:
+                if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
+                    return self._close()
+                objecting = _PRICE_RE.search(lowered) is not None
+                confirming = _CONFIRM_RE.search(lowered) is not None
+                # Price objections take precedence over confirmation: never
+                # book someone objecting to the price in the same breath.
+                if confirming and not objecting:
+                    return self._book()
+                if objecting or "discount" in lowered:
+                    if not self.discount_offered:
+                        return self._discount()
+                    return self._close()
+
         if self.city and self.checkin and self.nights:
-            if self.state == QUOTE and not changed:
+            if self.state == QUOTE and not gave_info:
                 return (
                     "Sorry, I didn't quite catch that. Would you like me to book the stay, "
                     "or is the price a concern?"
                 )
             return self._quote()  # first quote, or a corrected one
 
-        gave_info = bool(city or found_date or found_nights is not None)
         if not gave_info and lowered.strip():
             missing = self._ask_missing()
             return f"Sorry, I didn't quite catch that. {missing}"

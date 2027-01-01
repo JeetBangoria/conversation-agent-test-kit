@@ -208,6 +208,39 @@ def test_customer_can_correct_details_before_deciding():
     assert "confirmation code" in final.lower()
 
 
+def test_discount_acceptance_books_instead_of_closing():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # triggers the discount offer
+    reply = agent.reply("Yes, the discount works for me")
+    assert agent.state == CONFIRMED
+    assert "confirmation code" in reply.lower()
+
+
+def test_negated_booking_with_correction_requotes():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Don't book yet, make it 5 nights")
+    assert agent.state == QUOTE
+    assert "$936" in reply  # revised quote, not a close
+
+
+def test_restatement_after_invalid_correction_requotes():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("make it London instead, 20 nights")  # rejected: over the cap
+    reply = agent.reply("sorry, 3 nights")
+    assert "London" in reply and "$495" in reply  # 3 weekday nights at $165
+
+
+def test_unsupported_city_in_a_correction_is_flagged():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("actually make it 4 nights in Boston")
+    assert "don't have properties in Boston" in reply
+    assert agent.city == "paris"  # unchanged
+
+
 def test_agent_never_echoes_customer_text_verbatim():
     agent = BookingAgent()
     lines = ["Paris", "2027-03-15, 3 nights", "yes"]
