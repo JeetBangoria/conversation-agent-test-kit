@@ -153,6 +153,23 @@ def test_nights_out_of_range_is_rejected():
     assert agent.nights is None
 
 
+def test_negated_booking_request_closes_instead_of_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Don't book it")
+    assert agent.state == CLOSED
+    assert "confirmation code" not in reply.lower()
+
+
+def test_price_objection_inside_confirmation_gets_discount_not_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("OK, but that's too expensive")
+    assert agent.state == QUOTE  # not booked
+    assert "discount" in reply.lower()
+    assert "confirmation code" not in reply.lower()
+
+
 def test_agent_never_echoes_customer_text_verbatim():
     agent = BookingAgent()
     lines = ["Paris", "2027-03-15, 3 nights", "yes"]

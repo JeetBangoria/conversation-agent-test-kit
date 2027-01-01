@@ -61,6 +61,7 @@ def _intent_re(phrases) -> "re.Pattern[str]":
 _CONFIRM_RE = _intent_re(_CONFIRM_WORDS)
 _DECLINE_RE = _intent_re(_DECLINE_WORDS)
 _PRICE_RE = _intent_re(_PRICE_WORDS)
+_NEGATED_BOOK_RE = re.compile(r"\b(?:don'?t|do not)\s+book\b")
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -210,14 +211,16 @@ class BookingAgent:
         lowered = text.lower()
 
         if self.state == QUOTE:
-            if _CONFIRM_RE.search(lowered):
-                return self._book()
-            if _DECLINE_RE.search(lowered):
+            if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
                 return self._close()
+            # Price objections take precedence over confirmation: never book
+            # someone who is objecting to the price in the same breath.
             if _PRICE_RE.search(lowered):
                 if not self.discount_offered:
                     return self._discount()
                 return self._close()
+            if _CONFIRM_RE.search(lowered):
+                return self._book()
 
         # Slot filling: absorb whatever the customer just told us.
         city, unknown_city = parse_city(text)
