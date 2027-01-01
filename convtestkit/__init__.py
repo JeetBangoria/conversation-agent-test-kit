@@ -2,7 +2,7 @@
 
 Simulated customers with distinct personalities carry out booking
 conversations with a sample agent, and a rubric-based judge's scores are
-validated against human labels.
+validated against reference labels.
 """
 
 from convtestkit.conversation import (
