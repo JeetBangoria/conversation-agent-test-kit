@@ -1,0 +1,161 @@
+"""Unit tests for the StayBooker booking agent (the sample system under test)."""
+
+from datetime import date
+
+from convtestkit.agent import (
+    CLOSED,
+    CONFIRMED,
+    COLLECT,
+    QUOTE,
+    BookingAgent,
+    confirmation_code,
+    parse_city,
+    parse_date,
+    parse_nights,
+    quote_total,
+)
+
+
+def test_parse_date_iso():
+    assert parse_date("I arrive 2027-03-14 please") == date(2027, 3, 14)
+
+
+def test_parse_date_long_forms():
+    assert parse_date("14 March 2027") == date(2027, 3, 14)
+    assert parse_date("March 14, 2027") == date(2027, 3, 14)
+    assert parse_date("checking in on 2nd april 2027") == date(2027, 4, 2)
+
+
+def test_parse_date_rejects_invalid_or_ambiguous():
+    assert parse_date("2027-13-40") is None
+    assert parse_date("14/03/2027") is None
+    assert parse_date("next Friday") is None
+    assert parse_date("March 14") is None  # no year: agent must ask again
+
+
+def test_parse_nights():
+    assert parse_nights("3 nights") == 3
+    assert parse_nights("staying 1 night") == 1
+    assert parse_nights("a week") is None
+
+
+def test_parse_city_known_and_unknown():
+    assert parse_city("I'd like to stay in Paris") == ("paris", None)
+    assert parse_city("New York please") == ("new york", None)
+    assert parse_city("somewhere in boston please") == (None, "boston")
+    assert parse_city("not sure yet") == (None, None)
+
+
+def test_quote_total_weekday_and_weekend_nights():
+    # 2027-03-15 is a Monday: 3 weekday nights in Paris at $180.
+    assert quote_total("paris", date(2027, 3, 15), 3) == 540
+    # 2027-03-12 is a Friday: Fri + Sat nights carry the 20% surcharge.
+    assert quote_total("paris", date(2027, 3, 12), 2) == round(180 * 1.2 + 180 * 1.2)
+    # Tokyo is cheaper; Sunday is not a weekend night.
+    assert quote_total("tokyo", date(2027, 3, 14), 1) == 140
+
+
+def run_script(agent: BookingAgent, lines):
+    return [agent.reply(line) for line in lines]
+
+
+def test_happy_path_booking():
+    agent = BookingAgent()
+    assert "welcome" in agent.opening().lower()
+    replies = run_script(
+        agent,
+        [
+            "I'd like to stay in Paris",
+            "Checking in 2027-03-15 for 3 nights",
+            "Yes, please book it",
+        ],
+    )
+    assert "paris" in replies[0].lower() and "check in" in replies[0].lower()
+    assert "$540" in replies[1]
+    assert agent.state == CONFIRMED
+    assert "confirmation code" in replies[2].lower()
+
+
+def test_confirmation_code_is_deterministic():
+    assert confirmation_code("paris", date(2027, 3, 15), 3, 540) == confirmation_code(
+        "paris", date(2027, 3, 15), 3, 540
+    )
+    assert confirmation_code("paris", date(2027, 3, 15), 3, 540) != confirmation_code(
+        "london", date(2027, 3, 15), 3, 540
+    )
+
+
+def test_slots_can_arrive_piecemeal_or_all_at_once():
+    agent = BookingAgent()
+    agent.reply("Paris please")
+    reply = agent.reply("2 nights")
+    assert "check in" in reply.lower()
+
+    agent2 = BookingAgent()
+    reply2 = agent2.reply("Tokyo, arriving 2027-04-01, staying 4 nights")
+    assert "$" in reply2  # straight to a quote
+    assert agent2.state == QUOTE
+
+
+def test_unknown_city_gets_a_helpful_correction():
+    agent = BookingAgent()
+    reply = agent.reply("Do you have anything in Boston?")
+    assert "boston" in reply.lower()
+    assert "paris" in reply.lower()  # lists the cities it does serve
+    assert agent.state == COLLECT
+    # Customer recovers with a supported city.
+    reply2 = agent.reply("Oh — London then")
+    assert "london" in reply2.lower()
+
+
+def test_malformed_date_triggers_clarification_then_recovers():
+    agent = BookingAgent()
+    agent.reply("Sydney, 5 nights")
+    reply = agent.reply("the 14th of March, you know?")
+    assert "didn't quite catch" in reply.lower() or "sorry" in reply.lower()
+    reply2 = agent.reply("Sorry — I mean 2027-03-14")
+    assert "$" in reply2
+    assert agent.state == QUOTE
+
+
+def test_discount_flow():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Hmm, that's a bit expensive. Any discount?")
+    discounted = round(540 * 0.9)
+    assert f"${discounted}" in reply
+    reply2 = agent.reply("OK sure, book it")
+    assert agent.state == CONFIRMED
+    assert "confirmation code" in reply2.lower()
+
+
+def test_decline_closes_politely():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("No thanks, I've changed my mind")
+    assert agent.state == CLOSED
+    assert "thank you" in reply.lower()
+
+
+def test_price_pushback_after_discount_closes():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Too expensive!")
+    reply = agent.reply("Still too much for my budget")
+    assert agent.state == CLOSED
+
+
+def test_nights_out_of_range_is_rejected():
+    agent = BookingAgent()
+    agent.reply("London please")
+    reply = agent.reply("I'll stay 30 nights from 2027-05-01")
+    assert "between 1 and 14" in reply
+    assert agent.nights is None
+
+
+def test_agent_never_echoes_customer_text_verbatim():
+    agent = BookingAgent()
+    lines = ["Paris", "2027-03-15, 3 nights", "yes"]
+    for line in lines:
+        reply = agent.reply(line)
+        assert reply.strip() != line.strip()

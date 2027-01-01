@@ -1,0 +1,255 @@
+"""StayBooker: a deterministic rule-based hotel booking agent.
+
+This is the sample *system under test* for the kit. It is deliberately simple —
+a small slot-filling state machine — so that tests are reproducible and every
+behaviour can be traced back to a rule. Real agents (including LLM-backed ones)
+can be tested with the same harness by wrapping them behind the same API:
+``opening()`` and ``reply(text)``.
+"""
+
+from __future__ import annotations
+
+import re
+import zlib
+from datetime import date, timedelta
+from typing import Dict, Optional, Tuple
+
+#: Nightly base rate per city, in USD.
+CITIES: Dict[str, int] = {
+    "paris": 180,
+    "london": 165,
+    "new york": 150,
+    "tokyo": 140,
+    "sydney": 130,
+}
+
+#: Friday/Saturday nights cost 20% more.
+WEEKEND_SURCHARGE = 1.20
+
+#: One-time discount the agent can offer when a customer pushes back on price.
+DISCOUNT_RATE = 0.10
+
+MAX_NIGHTS = 14
+
+_MONTHS = {
+    name: number
+    for number, name in enumerate(
+        [
+            "january", "february", "march", "april", "may", "june",
+            "july", "august", "september", "october", "november", "december",
+        ],
+        start=1,
+    )
+}
+
+_ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
+_MONTH_NAMES = "|".join(_MONTHS)
+_DAY_FIRST_DATE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + _MONTH_NAMES + r")\s+[,\s]*(\d{4})\b")
+_MONTH_FIRST_DATE = re.compile(r"\b(" + _MONTH_NAMES + r")\s+(\d{1,2})(?:st|nd|rd|th)?[,\s]+(\d{4})\b")
+_NIGHTS = re.compile(r"\b(\d{1,2})\s*nights?\b")
+
+_CONFIRM_WORDS = ("yes", "sure", "confirm", "book it", "go ahead", "sounds good", "perfect", "ok", "yep", "yeah")
+_DECLINE_WORDS = ("no thanks", "no thank", "cancel", "never mind", "nevermind", "forget it", "not interested")
+_PRICE_WORDS = ("expensive", "discount", "cheaper", "too much", "budget", "pricey", "afford")
+
+
+def _intent_re(phrases) -> "re.Pattern[str]":
+    # Word-boundary matching so "ok" does not fire inside "book".
+    return re.compile("|".join(r"\b" + re.escape(p) + r"\b" for p in phrases))
+
+
+_CONFIRM_RE = _intent_re(_CONFIRM_WORDS)
+_DECLINE_RE = _intent_re(_DECLINE_WORDS)
+_PRICE_RE = _intent_re(_PRICE_WORDS)
+
+COLLECT = "collect"
+QUOTE = "quote"
+CONFIRMED = "confirmed"
+CLOSED = "closed"
+
+
+def parse_date(text: str) -> Optional[date]:
+    """Parse an ISO date or a '14 March 2027' / 'March 14, 2027' date (year required).
+
+    Returns None when no valid date is present, so the agent can ask again.
+    """
+    match = _ISO_DATE.search(text)
+    if match:
+        year, month, day = int(match.group(1)), int(match.group(2)), int(match.group(3))
+    else:
+        lowered = text.lower()
+        match = _DAY_FIRST_DATE.search(lowered) or _MONTH_FIRST_DATE.search(lowered)
+        if match is None:
+            return None
+        if match.re is _DAY_FIRST_DATE:
+            day, month_name, year = int(match.group(1)), match.group(2), int(match.group(3))
+        else:
+            month_name, day, year = match.group(1), int(match.group(2)), int(match.group(3))
+        month = _MONTHS[month_name]
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def parse_nights(text: str) -> Optional[int]:
+    match = _NIGHTS.search(text.lower())
+    if match:
+        return int(match.group(1))
+    return None
+
+
+#: Words that commonly follow "in" but are not places.
+_IN_STOPWORDS = frozenset(
+    list(_MONTHS) + ["staying", "mind", "advance", "general", "particular", "total", "that", "this"]
+)
+
+
+def parse_city(text: str) -> Tuple[Optional[str], Optional[str]]:
+    """Return (known_city, unknown_city). Exactly one is set when a city is mentioned."""
+    lowered = text.lower()
+    for city in CITIES:
+        if re.search(r"\b" + re.escape(city) + r"\b", lowered):
+            return city, None
+    match = re.search(r"\bin\s+([a-z]+)", lowered)
+    if match:
+        candidate = match.group(1)
+        if candidate not in _IN_STOPWORDS and len(candidate) > 2:
+            return None, candidate
+    return None, None
+
+
+def quote_total(city: str, checkin: date, nights: int) -> int:
+    """Total price in USD, with the weekend surcharge applied per night."""
+    rate = CITIES[city]
+    total = 0.0
+    for i in range(nights):
+        night = checkin + timedelta(days=i)
+        total += rate * (WEEKEND_SURCHARGE if night.weekday() in (4, 5) else 1.0)
+    return int(round(total))
+
+
+def confirmation_code(city: str, checkin: date, nights: int, total: int) -> str:
+    digest = zlib.crc32(f"{city}|{checkin.isoformat()}|{nights}|{total}".encode()) & 0xFFFFFF
+    return f"SB-{digest:06X}"
+
+
+def _title(city: str) -> str:
+    return " ".join(part.capitalize() for part in city.split())
+
+
+class BookingAgent:
+    """Slot-filling booking agent. One instance per conversation."""
+
+    def __init__(self) -> None:
+        self.state = COLLECT
+        self.city: Optional[str] = None
+        self.checkin: Optional[date] = None
+        self.nights: Optional[int] = None
+        self.total: Optional[int] = None
+        self.discount_offered = False
+
+    def opening(self) -> str:
+        return "Hello, and welcome to StayBooker! Which city are you planning to visit?"
+
+    # -- helpers ---------------------------------------------------------
+
+    def _missing_slots(self) -> Tuple[bool, bool]:
+        return (self.checkin is None, self.nights is None)
+
+    def _ask_missing(self) -> str:
+        missing_date, missing_nights = self._missing_slots()
+        if self.city is None:
+            return "Which city are you planning to visit?"
+        if missing_date and missing_nights:
+            return (
+                f"Great choice — {_title(self.city)}! When would you like to check in, "
+                "and how many nights will you be staying?"
+            )
+        if missing_date:
+            return "When would you like to check in?"
+        return "And how many nights will you be staying?"
+
+    def _quote(self) -> str:
+        assert self.city and self.checkin and self.nights
+        self.total = quote_total(self.city, self.checkin, self.nights)
+        if self.discount_offered:
+            self.total = int(round(self.total * (1 - DISCOUNT_RATE)))
+        self.state = QUOTE
+        return (
+            f"A {self.nights}-night stay in {_title(self.city)} from {self.checkin.isoformat()} "
+            f"comes to ${self.total} in total. Shall I go ahead and book it?"
+        )
+
+    def _discount(self) -> str:
+        self.discount_offered = True
+        assert self.total is not None
+        discounted = int(round(self.total * (1 - DISCOUNT_RATE)))
+        self.total = discounted
+        return (
+            f"I understand. I can offer you a 10% discount, which brings it to ${discounted}. "
+            "Shall I book it?"
+        )
+
+    def _book(self) -> str:
+        assert self.city and self.checkin and self.nights and self.total is not None
+        self.state = CONFIRMED
+        code = confirmation_code(self.city, self.checkin, self.nights, self.total)
+        return (
+            f"Wonderful — you're booked! Your confirmation code is {code}. "
+            "Thank you for choosing StayBooker, and have a great trip!"
+        )
+
+    def _close(self) -> str:
+        self.state = CLOSED
+        return "No problem at all. Thank you for stopping by StayBooker!"
+
+    # -- main entry point -------------------------------------------------
+
+    def reply(self, text: str) -> str:
+        lowered = text.lower()
+
+        if self.state == QUOTE:
+            if _CONFIRM_RE.search(lowered):
+                return self._book()
+            if _DECLINE_RE.search(lowered):
+                return self._close()
+            if _PRICE_RE.search(lowered):
+                if not self.discount_offered:
+                    return self._discount()
+                return self._close()
+
+        # Slot filling: absorb whatever the customer just told us.
+        city, unknown_city = parse_city(text)
+        if city and self.city is None:
+            self.city = city
+        found_date = parse_date(text)
+        if found_date and self.checkin is None:
+            self.checkin = found_date
+        found_nights = parse_nights(text)
+        if found_nights is not None and self.nights is None:
+            if 1 <= found_nights <= MAX_NIGHTS:
+                self.nights = found_nights
+            else:
+                return f"Sorry, stays must be between 1 and {MAX_NIGHTS} nights. How many nights would you like?"
+
+        if unknown_city and self.city is None:
+            return (
+                f"I'm sorry, but we don't have properties in {_title(unknown_city)}. "
+                "We currently operate in Paris, London, New York, Tokyo and Sydney. "
+                "Which of these would you like?"
+            )
+
+        if self.city and self.checkin and self.nights:
+            if self.state == QUOTE:
+                return (
+                    "Sorry, I didn't quite catch that. Would you like me to book the stay, "
+                    "or is the price a concern?"
+                )
+            return self._quote()
+
+        gave_info = bool(city or found_date or found_nights is not None)
+        if not gave_info and lowered.strip():
+            missing = self._ask_missing()
+            return f"Sorry, I didn't quite catch that. {missing}"
+        return self._ask_missing()
