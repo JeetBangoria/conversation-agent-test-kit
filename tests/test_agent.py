@@ -456,6 +456,36 @@ def test_discount_acceptance_naming_both_prices_books():
     assert agent.state == CONFIRMED
 
 
+def test_lower_price_instead_of_quote_is_a_counter_offer():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Book it for $450 instead of $540")
+    assert agent.state != CONFIRMED
+
+
+def test_price_range_below_quote_is_a_counter_offer():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Book it for 450-500")
+    assert agent.state != CONFIRMED
+
+
+def test_price_repeat_with_year_correction_still_pins_down():
+    agent = BookingAgent()
+    agent.reply("New York, 2027-05-01, 13 nights")  # $2040
+    reply = agent.reply("Yes, the $2040 price works, but make that 2028")
+    assert agent.state == QUOTE
+    assert "year" in reply.lower()
+
+
+def test_impossible_iso_date_correction_blocks_confirmation():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes, I can pay now — just move it to 2027-02-30")
+    assert agent.state == QUOTE
+    assert "date" in reply.lower()
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

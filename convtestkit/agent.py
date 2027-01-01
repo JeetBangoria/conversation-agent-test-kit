@@ -81,19 +81,32 @@ _NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
 # The only discount ever offered is 10%: any other percentage is a counter-offer.
 _COUNTER_OFFER_RE = re.compile(r"\b(?!10\b)\d{1,2}\s*%")
 _MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b")
-_YEAR_RE = re.compile(r"\b20\d\d\b")
 # With a money cue nearby, a 4-digit number is the customer repeating the price.
 _MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd|pay(?:ing)?)\b")
 # Correction words make a 4-digit number a year even next to money talk
 # ("I can pay now, but make that 2028").
 _CORRECTION_CUE_RE = re.compile(r"\b(?:instead|change|move|switch|actually)\b|\bmake\s+that\b")
-_DOLLAR_AMOUNT_RE = re.compile(r"\$\s?(\d[\d,]*)|\b(?:pay|for|at)\s+(\d{3,}(?:,\d{3})*)(?![\d-])")
+_DOLLAR_AMOUNT_RE = re.compile(
+    r"\$\s?(\d[\d,]*)|\b(?:pay|for|at)\s+(\d{3,}(?:,\d{3})*)(?:-(\d{3,}(?:,\d{3})*))?(?![\d-])"
+)
 
 
 def _named_amounts(text: str):
+    """Amounts the customer names, excluding date fragments; ranges yield both ends."""
     for match in _DOLLAR_AMOUNT_RE.finditer(text):
-        digits = (match.group(1) or match.group(2)).replace(",", "")
-        yield int(digits)
+        for group in match.groups():
+            if group:
+                yield int(group.replace(",", ""))
+
+
+def _bare_years(text: str):
+    """Year-shaped numbers that are neither currency-attached nor date fragments."""
+    for match in re.finditer(r"\b20\d\d\b", text):
+        if match.start() > 0 and text[match.start() - 1] in "$£€":
+            continue
+        if match.end() < len(text) and text[match.end()] == "-":
+            continue
+        yield match.group(0)
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -297,13 +310,11 @@ class BookingAgent:
                 return self._quote()
             if found_date is None and (
                 _MONTHISH_RE.search(lowered)
+                or _ISO_DATE.search(lowered)  # ISO-shaped but impossible (Feb 30)
                 # A bare year keeps the date correction unpinned, unless money
                 # cues make clear the number is the quoted price.
                 or (
-                    _YEAR_RE.search(lowered)
-                    # Currency formatting always marks a price; correction words
-                    # mark a year only for bare numbers.
-                    and not re.search(r"[$£€]", lowered)
+                    any(True for _ in _bare_years(lowered))
                     and (_CORRECTION_CUE_RE.search(lowered) or not _MONEY_CUE_RE.search(lowered))
                 )
             ):
@@ -331,9 +342,10 @@ class BookingAgent:
                 # is a counter-offer, not acceptance at the quoted price.
                 accepted = {self.total, int(round(self.total * (1 - DISCOUNT_RATE)))}
                 amounts = list(_named_amounts(lowered))
-                # Acceptance wins when any named amount matches — "book it for
-                # $486 instead of $540" names the superseded price too.
-                if amounts and not any(amount in accepted for amount in amounts):
+                # The amount named first is the one the customer means to pay:
+                # "$486 instead of $540" accepts the discount, "$450 instead of
+                # $540" counter-offers, even though both mention the old price.
+                if amounts and amounts[0] not in accepted:
                     counter_offer = True
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning
