@@ -515,6 +515,18 @@ def test_verb_attached_amount_wins_over_a_repeated_quote():
     assert agent.state != CONFIRMED  # 450 is the operative counter-offer
 
 
+def test_rejected_price_never_counts_as_acceptance():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Book it for $486, not for 540")
+    assert agent.state == CONFIRMED  # the accepted discounted price governs
+    agent2 = BookingAgent()
+    agent2.reply("Paris, 2027-03-15, 3 nights")
+    agent2.reply("Yes, book it for $540, not for 500")  # accepts the full quote
+    assert agent2.state == CONFIRMED
+
+
 def test_arrival_time_before_total_on_next_line_is_not_a_price():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

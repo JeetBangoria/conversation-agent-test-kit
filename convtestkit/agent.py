@@ -96,7 +96,9 @@ _DOLLAR_AMOUNT_RE = re.compile(
 
 def _operative_amount(text: str) -> Optional[int]:
     """The amount the customer means to pay: verb-attached (pay/for/at) first,
-    else the first currency-signed figure ("$486 instead of $540" = $486)."""
+    else the first currency-signed figure ("$486 instead of $540" = $486).
+    Amounts the customer rejects ("not for 540") are stripped before scanning."""
+    text = re.sub(r"\b(?:not|never)\s+(?:for|paying|pay)\s+\$?\d[\d,]*", "", text)
     verbal = []
     signed = []
     for match in _DOLLAR_AMOUNT_RE.finditer(text):
@@ -351,8 +353,11 @@ class BookingAgent:
             counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
             if self.total is not None:
                 # Naming an amount other than the quoted (or discounted) total
-                # is a counter-offer, not acceptance at the quoted price.
-                accepted = {self.total, int(round(self.total * (1 - DISCOUNT_RATE)))}
+                # is a counter-offer, not acceptance at the quoted price. The
+                # undiscounted total is recomputed: self.total already reflects
+                # any discount offered.
+                undiscounted = quote_total(self.city, self.checkin, self.nights)
+                accepted = {undiscounted, int(round(undiscounted * (1 - DISCOUNT_RATE)))}
                 amount = _operative_amount(lowered)
                 if amount is not None and amount not in accepted:
                     counter_offer = True
