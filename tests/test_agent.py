@@ -561,6 +561,23 @@ def test_repeating_the_old_quote_does_not_cancel_the_discount():
     assert agent.total == 486  # recounting the quote is not declining the discount
 
 
+def test_waiving_the_discount_at_the_full_price_books_full():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Book it for $540, no discount")
+    assert agent.state == CONFIRMED
+    assert agent.total == 540  # the waiver plus the full price declines the discount
+
+
+def test_rejected_ceiling_below_the_quote_blocks_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Book it, but not for $500 or less")
+    assert agent.state != CONFIRMED  # $486 falls inside the rejected range
+
+
 def test_arrival_time_before_total_on_next_line_is_not_a_price():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

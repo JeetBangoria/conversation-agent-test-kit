@@ -94,20 +94,22 @@ _DOLLAR_AMOUNT_RE = re.compile(
 )
 
 
-_REJECTED_AMOUNT_RE = re.compile(r"\b(?:not|never)\s+(?:for|paying|pay)\s+\$?\d[\d,]*")
+_REJECTED_AMOUNT_RE = re.compile(
+    r"\b(?:not|never)\s+(?:for|paying|pay)\s+\$?(\d[\d,]*)(\s+or\s+(more|less))?"
+)
 
 
-def _operative_amount(text: str) -> Tuple[Optional[int], frozenset]:
+def _operative_amount(text: str) -> Tuple[Optional[int], list]:
     """The amount the customer means to pay: verb-attached (pay/for/at) first,
     else the first currency-signed figure ("$486 instead of $540" = $486).
     Amounts the customer rejects ("not for 540") are stripped before scanning
-    and returned as the second element, so a rejected price at or below what
-    the stay costs can block booking while rejecting a superseded price is
-    harmless."""
-    rejected = frozenset(
-        int(m.group(1).replace(",", ""))
-        for m in re.finditer(r"\b(?:not|never)\s+(?:for|paying|pay)\s+\$?(\d[\d,]*)", text)
-    )
+    and returned as (amount, direction) pairs — "or more" rejects that price
+    and anything higher, "or less" that price and anything lower — so a
+    rejected range covering what the stay costs can block booking."""
+    rejected = [
+        (int(m.group(1).replace(",", "")), m.group(3) or "more")
+        for m in _REJECTED_AMOUNT_RE.finditer(text)
+    ]
     text = _REJECTED_AMOUNT_RE.sub("", text)
     verbal = []
     signed = []
@@ -358,10 +360,12 @@ class BookingAgent:
                 # not consent.
                 confirming = False
             wants_discount = "discount" in lowered
+            discount_waived = False
             if _NO_DISCOUNT_RE.search(lowered) and not _DISCOUNT_ABSENCE_RE.search(lowered):
                 wants_discount = False
+                discount_waived = True
             counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
-            amount, rejected = None, frozenset()
+            amount, rejected = None, []
             if self.total is not None:
                 # Naming an amount other than the quoted (or discounted) total
                 # is a counter-offer, not acceptance at the quoted price. The
@@ -372,18 +376,23 @@ class BookingAgent:
                 amount, rejected = _operative_amount(lowered)
                 if amount is not None and amount not in accepted:
                     counter_offer = True
-                elif amount is None and any(r <= self.total for r in rejected):
-                    # "Book it, but not for $500 or more" — a price limit the
-                    # stay violates, so nothing was actually accepted.
+                elif amount is None and any(
+                    (r <= self.total) if direction == "more" else (self.total <= r)
+                    for r, direction in rejected
+                ):
+                    # "Book it, but not for $500 or more/less" — a rejected
+                    # range covering what the stay costs: nothing was accepted.
                     counter_offer = True
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning
             # the booking on a discount not yet offered — in the same breath.
             if confirming and not objecting and not counter_offer and not (wants_discount and not self.discount_offered):
                 discounted = int(round(quote_total(self.city, self.checkin, self.nights) * (1 - DISCOUNT_RATE)))
-                if self.discount_offered and amount == undiscounted and discounted in rejected:
-                    # The customer named the full price while explicitly
-                    # rejecting the discounted one: book at the full price.
+                rejected_amounts = {r for r, _ in rejected}
+                if self.discount_offered and amount == undiscounted and (discounted in rejected_amounts or discount_waived):
+                    # The customer named the full price while declining the
+                    # discount — explicitly ("not for $486") or by waiving it
+                    # ("no discount"): book at the full price.
                     self.total = amount
                 return self._book()
             if objecting or wants_discount:
