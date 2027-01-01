@@ -426,6 +426,36 @@ def test_year_correction_alongside_payment_talk_still_pins_down():
     assert "year" in reply.lower()
 
 
+def test_pass_on_the_booking_is_still_a_condition():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes, but no discount, I'll pass on the booking")
+    assert agent.state == QUOTE
+    assert "discount" in reply.lower()
+
+
+def test_repeating_the_quoted_date_does_not_block_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Yes, book it for 2027-03-15")
+    assert agent.state == CONFIRMED
+
+
+def test_correction_word_with_currency_amount_still_books():
+    agent = BookingAgent()
+    agent.reply("New York, 2027-05-01, 13 nights")  # $2040
+    agent.reply("Actually, yes, book it at $2040")
+    assert agent.state == CONFIRMED
+
+
+def test_discount_acceptance_naming_both_prices_books():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Yes, book it for $486 instead of $540")
+    assert agent.state == CONFIRMED
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

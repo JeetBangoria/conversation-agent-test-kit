@@ -75,7 +75,7 @@ _DISCOUNT_ABSENCE_RE = re.compile(
     r"(?:there'?s|there\s+is|if|shows?|see|has|includes?|applied)\s+(?:a\s+|any\s+)?no\s+discount\b"
     # "no discount, I'll pass" — but not "I'll skip the coupon", where the verb
     # takes an object and the waiver stands.
-    r"|\bno\s+discount\b[^.!?]{0,30}\b(?:pass|walk|cancel|skip)\s*(?:on\s+(?:it|this|that))?\s*[.!?]?\s*$"
+    r"|\bno\s+discount\b[^.!?]{0,30}\b(?:pass|walk|cancel|skip)\s*(?:on\s+(?:it|this|that|the\s+(?:booking|stay|reservation)))?\s*[.!?]?\s*$"
 )
 _NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
 # The only discount ever offered is 10%: any other percentage is a counter-offer.
@@ -87,7 +87,7 @@ _MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd|pay(?:i
 # Correction words make a 4-digit number a year even next to money talk
 # ("I can pay now, but make that 2028").
 _CORRECTION_CUE_RE = re.compile(r"\b(?:instead|change|move|switch|actually)\b|\bmake\s+that\b")
-_DOLLAR_AMOUNT_RE = re.compile(r"\$\s?(\d[\d,]*)|\b(?:pay|for|at)\s+(\d{3,}(?:,\d{3})*)")
+_DOLLAR_AMOUNT_RE = re.compile(r"\$\s?(\d[\d,]*)|\b(?:pay|for|at)\s+(\d{3,}(?:,\d{3})*)(?![\d-])")
 
 
 def _named_amounts(text: str):
@@ -301,6 +301,9 @@ class BookingAgent:
                 # cues make clear the number is the quoted price.
                 or (
                     _YEAR_RE.search(lowered)
+                    # Currency formatting always marks a price; correction words
+                    # mark a year only for bare numbers.
+                    and not re.search(r"[$£€]", lowered)
                     and (_CORRECTION_CUE_RE.search(lowered) or not _MONEY_CUE_RE.search(lowered))
                 )
             ):
@@ -327,7 +330,10 @@ class BookingAgent:
                 # Naming an amount other than the quoted (or discounted) total
                 # is a counter-offer, not acceptance at the quoted price.
                 accepted = {self.total, int(round(self.total * (1 - DISCOUNT_RATE)))}
-                if any(amount not in accepted for amount in _named_amounts(lowered)):
+                amounts = list(_named_amounts(lowered))
+                # Acceptance wins when any named amount matches — "book it for
+                # $486 instead of $540" names the superseded price too.
+                if amounts and not any(amount in accepted for amount in amounts):
                     counter_offer = True
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning
