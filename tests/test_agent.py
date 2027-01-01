@@ -486,6 +486,21 @@ def test_impossible_iso_date_correction_blocks_confirmation():
     assert "date" in reply.lower()
 
 
+def test_partial_date_correction_blocks_confirmation():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes, move it to 2028-03")
+    assert agent.state == QUOTE
+    assert "date" in reply.lower()  # day still missing
+
+
+def test_arrival_time_window_is_not_a_price():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Yes, book it. I'll arrive at 1500-1600")
+    assert agent.state == CONFIRMED
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")

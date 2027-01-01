@@ -87,7 +87,9 @@ _MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd|pay(?:i
 # ("I can pay now, but make that 2028").
 _CORRECTION_CUE_RE = re.compile(r"\b(?:instead|change|move|switch|actually)\b|\bmake\s+that\b")
 _DOLLAR_AMOUNT_RE = re.compile(
-    r"\$\s?(\d[\d,]*)|\b(?:pay|for|at)\s+(\d{3,}(?:,\d{3})*)(?:-(\d{3,}(?:,\d{3})*))?(?![\d-])"
+    # Bare amounts only follow pay/for — "at" collides with clock times
+    # ("arrive at 1500-1600"), which are genuinely ambiguous with prices.
+    r"\$\s?(\d[\d,]*)|\b(?:pay|for)\s+(\d{3,}(?:,\d{3})*)(?:-(\d{3,}(?:,\d{3})*))?(?![\d-])"
 )
 
 
@@ -104,7 +106,9 @@ def _bare_years(text: str):
     for match in re.finditer(r"\b20\d\d\b", text):
         if match.start() > 0 and text[match.start() - 1] in "$£€":
             continue
-        if match.end() < len(text) and text[match.end()] == "-":
+        # Only a full ISO date (yyyy-mm-dd) disqualifies a trailing dash; a
+        # partial one like "2028-03" is still an incomplete correction.
+        if re.match(r"-\d\d-\d\d\b", text[match.end():]):
             continue
         yield match.group(0)
 
