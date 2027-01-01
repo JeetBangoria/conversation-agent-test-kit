@@ -543,6 +543,24 @@ def test_insisting_on_the_full_price_books_at_the_full_price():
     assert agent.total == 540  # the discount was explicitly declined
 
 
+def test_rejecting_the_superseded_full_price_still_books_the_discount():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Yes, the discount works, not for $540")
+    assert agent.state == CONFIRMED  # rejecting the old price is not a counter-offer
+    assert agent.total == 486
+
+
+def test_repeating_the_old_quote_does_not_cancel_the_discount():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("That's too expensive")  # discounted to $486
+    agent.reply("Great — was $540, now $486. Book it")
+    assert agent.state == CONFIRMED
+    assert agent.total == 486  # recounting the quote is not declining the discount
+
+
 def test_arrival_time_before_total_on_next_line_is_not_a_price():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")
