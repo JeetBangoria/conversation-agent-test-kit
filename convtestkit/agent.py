@@ -87,9 +87,10 @@ _MONEY_CUE_RE = re.compile(r"[$£€]|\b(?:total|price|cost|dollars?|usd|pay(?:i
 # ("I can pay now, but make that 2028").
 _CORRECTION_CUE_RE = re.compile(r"\b(?:instead|change|move|switch|actually)\b|\bmake\s+that\b")
 _DOLLAR_AMOUNT_RE = re.compile(
-    # Bare amounts only follow pay/for — "at" collides with clock times
-    # ("arrive at 1500-1600"), which are genuinely ambiguous with prices.
+    # Bare amounts only follow pay/for — or "at" when a money word follows,
+    # since it otherwise collides with clock times ("arrive at 1500-1600").
     r"\$\s?(\d[\d,]*)|\b(?:pay|for)\s+(\d{3,}(?:,\d{3})*)(?:-(\d{3,}(?:,\d{3})*))?(?![\d-])"
+    r"|\bat\s+(\d{3,}(?:,\d{3})*)\s+(?:total|dollars?|usd)\b"
 )
 
 

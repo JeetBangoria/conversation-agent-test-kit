@@ -501,6 +501,13 @@ def test_arrival_time_window_is_not_a_price():
     assert agent.state == CONFIRMED
 
 
+def test_at_amount_with_money_word_is_a_counter_offer():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Yes, book it at 450 total")  # quote is $540
+    assert agent.state != CONFIRMED
+
+
 def test_pay_in_cash_is_not_a_destination():
     agent = BookingAgent()
     agent.reply("Paris, 2027-03-15, 3 nights")
