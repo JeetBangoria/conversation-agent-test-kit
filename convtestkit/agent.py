@@ -68,11 +68,15 @@ _CONFIRM_RE = _intent_re(_CONFIRM_WORDS)
 _DECLINE_RE = _intent_re(_DECLINE_WORDS)
 _PRICE_RE = _intent_re(_PRICE_WORDS)
 _NEGATED_BOOK_RE = re.compile(r"\b(?:don'?t|do not)\s+book\b")
-_NO_DISCOUNT_RE = re.compile(r"\bno\s+discount\s+(?:needed|necessary|required)\b")
+_NO_DISCOUNT_RE = re.compile(r"\bno\s+discount\b")
+# ...unless it is a condition ("if there's no discount, I'll pass") rather than a waiver.
+_DISCOUNT_CONDITION_RE = re.compile(
+    r"\bif\b[^.!?]{0,40}\bno\s+discount\b|\bno\s+discount\b[^.!?]{0,30}\b(?:pass|walk)\b"
+)
 _NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
 # The only discount ever offered is 10%: any other percentage is a counter-offer.
 _COUNTER_OFFER_RE = re.compile(r"\b(?!10\b)\d{1,2}\s*%")
-_MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b|\b20\d\d\b")  # month name or bare year
+_MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b|(?<!\$)\b20\d\d\b")  # month name or bare year (never a price)
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -116,6 +120,7 @@ _IN_STOPWORDS = frozenset(
     list(_MONTHS) + [
         "staying", "mind", "advance", "general", "particular", "total",
         "that", "this", "mid", "the", "town", "city", "morning", "afternoon", "evening",
+        "cash",  # "pay in cash" is a payment method, not a destination
     ]
 )
 
@@ -289,7 +294,9 @@ class BookingAgent:
                 # A question about the quote — or an explicit "not sure" — is
                 # not consent.
                 confirming = False
-            wants_discount = "discount" in lowered and not _NO_DISCOUNT_RE.search(lowered)
+            wants_discount = "discount" in lowered
+            if _NO_DISCOUNT_RE.search(lowered) and not _DISCOUNT_CONDITION_RE.search(lowered):
+                wants_discount = False
             counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
             # Price objections take precedence over confirmation: never book
             # someone objecting to the price, counter-offering, or conditioning

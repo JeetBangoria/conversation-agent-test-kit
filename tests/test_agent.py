@@ -338,6 +338,28 @@ def test_later_in_phrases_do_not_hide_a_city():
     assert parse_city("yes, in the morning works — actually make it in boston") == (None, "boston")
 
 
+def test_prices_are_not_years():
+    agent = BookingAgent()
+    agent.reply("Sydney, 2027-03-01, 14 nights")
+    reply = agent.reply("yes, book it at $2052")
+    assert agent.state == CONFIRMED
+
+
+def test_pay_in_cash_is_not_a_destination():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("yes! i'll check in at 3 and pay in cash")
+    assert agent.state == CONFIRMED
+
+
+def test_bare_discount_waiver_books_at_full_price():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("No discount, thanks. Go ahead and book it.")
+    assert agent.state == CONFIRMED
+    assert agent.total == 540  # full price, no discount invented
+
+
 def test_agent_never_echoes_customer_text_verbatim():
     agent = BookingAgent()
     lines = ["Paris", "2027-03-15, 3 nights", "yes"]
