@@ -39,6 +39,11 @@ def test_parse_nights():
     assert parse_nights("a week") is None
 
 
+def test_parse_nights_rejects_negative_and_fractional():
+    assert parse_nights("-3 nights") is None
+    assert parse_nights("2.5 nights") is None
+
+
 def test_parse_city_known_and_unknown():
     assert parse_city("I'd like to stay in Paris") == ("paris", None)
     assert parse_city("New York please") == ("new york", None)

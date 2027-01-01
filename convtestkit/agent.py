@@ -46,7 +46,10 @@ _ISO_DATE = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 _MONTH_NAMES = "|".join(_MONTHS)
 _DAY_FIRST_DATE = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + _MONTH_NAMES + r")\s+[,\s]*(\d{4})\b")
 _MONTH_FIRST_DATE = re.compile(r"\b(" + _MONTH_NAMES + r")\s+(\d{1,2})(?:st|nd|rd|th)?[,\s]+(\d{4})\b")
-_NIGHTS = re.compile(r"\b(\d{1,2})\s*nights?\b")
+# Negative or fractional stays are not parseable: the lookbehind keeps the
+# regex from matching the digits after a "-" or "." (so "-3 nights" or
+# "2.5 nights" yield None and the agent asks again).
+_NIGHTS = re.compile(r"(?<![\d.-])(\d{1,2})\s*nights?\b")
 
 _CONFIRM_WORDS = ("yes", "sure", "confirm", "book it", "go ahead", "sounds good", "perfect", "ok", "yep", "yeah")
 _DECLINE_WORDS = ("no thanks", "no thank", "cancel", "never mind", "nevermind", "forget it", "not interested")
