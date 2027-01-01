@@ -47,8 +47,16 @@ def test_parse_nights_rejects_negative_and_fractional():
 def test_parse_city_known_and_unknown():
     assert parse_city("I'd like to stay in Paris") == ("paris", None)
     assert parse_city("New York please") == ("new york", None)
-    assert parse_city("somewhere in boston please") == (None, "boston")
+    assert parse_city("somewhere in Boston please") == (None, "boston")
     assert parse_city("not sure yet") == (None, None)
+
+
+def test_parse_city_ignores_everyday_in_phrases():
+    # Unknown destinations must look like proper nouns; "in town" or "in the
+    # morning" are not places. Lowercase unknown cities fall back to the agent
+    # asking which city.
+    assert parse_city("Yes, I'll be in town then") == (None, None)
+    assert parse_city("somewhere in boston please") == (None, None)
 
 
 def test_quote_total_weekday_and_weekend_nights():
@@ -239,6 +247,32 @@ def test_unsupported_city_in_a_correction_is_flagged():
     reply = agent.reply("actually make it 4 nights in Boston")
     assert "don't have properties in Boston" in reply
     assert agent.city == "paris"  # unchanged
+
+
+def test_unsupported_city_correction_leaves_slots_untouched():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("make it 5 nights in Boston")
+    assert agent.nights == 3  # the failed correction is rejected whole
+    reply = agent.reply("yes book it")
+    assert agent.state == CONFIRMED
+    assert agent.total == 540  # the price the customer actually heard
+
+
+def test_decision_repeating_quoted_details_is_acted_on():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("Yes — 3 nights in Paris sounds good")
+    assert agent.state == CONFIRMED
+    assert "confirmation code" in reply.lower()
+
+
+def test_conditional_discount_request_is_not_a_booking():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("OK, but only with a discount")
+    assert agent.state == QUOTE
+    assert "discount" in reply.lower()  # offered, not booked at full price
 
 
 def test_agent_never_echoes_customer_text_verbatim():

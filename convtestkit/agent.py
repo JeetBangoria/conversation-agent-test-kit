@@ -116,7 +116,9 @@ def parse_city(text: str) -> Tuple[Optional[str], Optional[str]]:
     """Return (known_city, unknown_city). Exactly one is set when a city is mentioned.
 
     With several known cities in one utterance ("London, not Paris"), the
-    earliest mention wins.
+    earliest mention wins. Unknown cities must look like proper nouns
+    ("in Boston") — otherwise everyday phrases like "in town" or "in the
+    morning" would read as destinations.
     """
     lowered = text.lower()
     best: Optional[Tuple[int, str]] = None
@@ -126,11 +128,11 @@ def parse_city(text: str) -> Tuple[Optional[str], Optional[str]]:
             best = (match.start(), city)
     if best:
         return best[1], None
-    match = re.search(r"\bin\s+([a-z]+)", lowered)
+    match = re.search(r"\bin\s+([A-Z][a-z]+)", text)
     if match:
         candidate = match.group(1)
-        if candidate not in _IN_STOPWORDS and len(candidate) > 2:
-            return None, candidate
+        if candidate.lower() not in _IN_STOPWORDS and len(candidate) > 2:
+            return None, candidate.lower()
     return None, None
 
 
@@ -230,9 +232,17 @@ class BookingAgent:
             return "Thank you for stopping by StayBooker — have a great day!"
 
         # Slot filling comes first: whether the message carries a correction
-        # decides how the intent checks below should read it.
-        before = (self.city, self.checkin, self.nights)
+        # decides how the intent checks below should read it. Parse before
+        # applying: a message naming an unsupported city is rejected whole, so
+        # the slots never drift away from what the customer was quoted.
         city, unknown_city = parse_city(text)
+        if unknown_city:
+            return (
+                f"I'm sorry, but we don't have properties in {_title(unknown_city)}. "
+                "We currently operate in Paris, London, New York, Tokyo and Sydney. "
+                "Which of these would you like?"
+            )
+        before = (self.city, self.checkin, self.nights)
         if city:
             self.city = city
         found_date = parse_date(text)
@@ -250,33 +260,26 @@ class BookingAgent:
 
         if invalid_nights:
             return f"Sorry, stays must be between 1 and {MAX_NIGHTS} nights. How many nights would you like?"
-        # An unsupported city is worth flagging whenever it comes up — also
-        # mid-correction, not just before a city was chosen.
-        if unknown_city:
-            return (
-                f"I'm sorry, but we don't have properties in {_title(unknown_city)}. "
-                "We currently operate in Paris, London, New York, Tokyo and Sydney. "
-                "Which of these would you like?"
-            )
 
         if self.state == QUOTE:
             # A correction means the customer is still deciding: answer with
             # the revised quote, never a booking or a close.
             if changed:
                 return self._quote()
-            if not gave_info:
-                if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
-                    return self._close()
-                objecting = _PRICE_RE.search(lowered) is not None
-                confirming = _CONFIRM_RE.search(lowered) is not None
-                # Price objections take precedence over confirmation: never
-                # book someone objecting to the price in the same breath.
-                if confirming and not objecting:
-                    return self._book()
-                if objecting or "discount" in lowered:
-                    if not self.discount_offered:
-                        return self._discount()
-                    return self._close()
+            if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
+                return self._close()
+            objecting = _PRICE_RE.search(lowered) is not None
+            confirming = _CONFIRM_RE.search(lowered) is not None
+            wants_discount = "discount" in lowered
+            # Price objections take precedence over confirmation: never book
+            # someone objecting to the price — or conditioning the booking on
+            # a discount not yet offered — in the same breath.
+            if confirming and not objecting and not (wants_discount and not self.discount_offered):
+                return self._book()
+            if objecting or wants_discount:
+                if not self.discount_offered:
+                    return self._discount()
+                return self._close()
 
         if self.city and self.checkin and self.nights:
             if self.state == QUOTE and not gave_info:
