@@ -17,6 +17,13 @@ from typing import Dict, Optional, Type
 
 from convtestkit.agent import CITIES
 
+# Fixed English month names: strftime("%B") would follow the process locale,
+# and the agent only parses English, so seeded outcomes must not depend on it.
+_EN_MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
+
 
 @dataclass(frozen=True)
 class Goal:
@@ -131,7 +138,7 @@ class PoliteCustomer(Customer):
         when = (
             self.goal.checkin.isoformat()
             if iso
-            else self.goal.checkin.strftime("%d %B %Y").lstrip("0")
+            else f"{self.goal.checkin.day} {_EN_MONTHS[self.goal.checkin.month - 1]} {self.goal.checkin.year}"
         )
         return (
             f"We'd like to check in on {when} and stay for "

@@ -26,6 +26,21 @@ def test_make_customer_is_deterministic():
     assert first.start() == second.start()
 
 
+def test_details_line_dates_parse_and_do_not_depend_on_locale():
+    import re
+
+    from convtestkit.agent import parse_date
+
+    long_form = 0
+    for seed in range(30):
+        customer = make_customer("polite", seed)
+        line = customer._details_line()
+        assert parse_date(line) == customer.goal.checkin
+        if re.search(r"\d+ [A-Z][a-z]+ \d{4}", line):
+            long_form += 1
+    assert long_form > 0  # the non-ISO wording is exercised
+
+
 def test_polite_customer_is_courteous_and_completes():
     customer = PoliteCustomer(GOAL, seed=1)
     opening = customer.start()
