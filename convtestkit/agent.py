@@ -69,14 +69,16 @@ _DECLINE_RE = _intent_re(_DECLINE_WORDS)
 _PRICE_RE = _intent_re(_PRICE_WORDS)
 _NEGATED_BOOK_RE = re.compile(r"\b(?:don'?t|do not)\s+book\b")
 _NO_DISCOUNT_RE = re.compile(r"\bno\s+discount\b")
-# ...unless it is a condition ("if there's no discount, I'll pass") rather than a waiver.
-_DISCOUNT_CONDITION_RE = re.compile(
-    r"\bif\b[^.!?]{0,40}\bno\s+discount\b|\bno\s+discount\b[^.!?]{0,30}\b(?:pass|walk)\b"
+# ...unless "no discount" describes the quote itself ("if there's no discount",
+# "the quote shows no discount") — that is a request, not a waiver.
+_DISCOUNT_ABSENCE_RE = re.compile(
+    r"(?:there'?s|there\s+is|if|shows?|with|has|includes?|applied)\s+(?:a\s+|any\s+)?no\s+discount\b"
 )
 _NOT_SURE_RE = re.compile(r"\bnot\s+sure\b")
 # The only discount ever offered is 10%: any other percentage is a counter-offer.
 _COUNTER_OFFER_RE = re.compile(r"\b(?!10\b)\d{1,2}\s*%")
-_MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b|(?<!\$)\b20\d\d\b")  # month name or bare year (never a price)
+_MONTHISH_RE = re.compile(r"\b(" + "|".join(_MONTHS) + r")\b")
+_YEAR_RE = re.compile(r"\b20\d\d\b")
 
 COLLECT = "collect"
 QUOTE = "quote"
@@ -278,7 +280,12 @@ class BookingAgent:
             # the revised quote, never a booking or a close.
             if changed:
                 return self._quote()
-            if found_date is None and _MONTHISH_RE.search(lowered):
+            if found_date is None and (
+                _MONTHISH_RE.search(lowered)
+                # A bare year keeps the date correction unpinned — but a 4-digit
+                # number equal to the quote is the customer repeating the price.
+                or any(m.group(0) != str(self.total) for m in _YEAR_RE.finditer(lowered))
+            ):
                 # A date correction we could not parse (no year): confirm
                 # nothing until the date is pinned down.
                 return (
@@ -295,7 +302,7 @@ class BookingAgent:
                 # not consent.
                 confirming = False
             wants_discount = "discount" in lowered
-            if _NO_DISCOUNT_RE.search(lowered) and not _DISCOUNT_CONDITION_RE.search(lowered):
+            if _NO_DISCOUNT_RE.search(lowered) and not _DISCOUNT_ABSENCE_RE.search(lowered):
                 wants_discount = False
             counter_offer = _COUNTER_OFFER_RE.search(lowered) is not None
             # Price objections take precedence over confirmation: never book

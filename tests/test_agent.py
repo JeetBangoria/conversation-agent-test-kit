@@ -340,9 +340,21 @@ def test_later_in_phrases_do_not_hide_a_city():
 
 def test_prices_are_not_years():
     agent = BookingAgent()
-    agent.reply("Sydney, 2027-03-01, 14 nights")
-    reply = agent.reply("yes, book it at $2052")
+    agent.reply("Sydney, 2027-03-01, 14 nights")  # quoted total is a 4-digit number
+    agent.reply(f"yes, book it at ${agent.total}")
     assert agent.state == CONFIRMED
+    agent2 = BookingAgent()
+    agent2.reply("Sydney, 2027-03-01, 14 nights")
+    agent2.reply(f"yes, the {agent2.total} total is fine")
+    assert agent2.state == CONFIRMED
+
+
+def test_discount_absence_in_the_quote_is_a_request():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    reply = agent.reply("yes, but the quote shows no discount - apply it please")
+    assert agent.state == QUOTE
+    assert "discount" in reply.lower()  # offered, not booked at full price
 
 
 def test_pay_in_cash_is_not_a_destination():
