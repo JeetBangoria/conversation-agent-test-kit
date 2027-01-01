@@ -170,6 +170,26 @@ def test_price_objection_inside_confirmation_gets_discount_not_booking():
     assert "confirmation code" not in reply.lower()
 
 
+def test_followup_after_booking_keeps_final_state():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("Yes please, book it")
+    assert agent.state == CONFIRMED
+    reply = agent.reply("Thanks so much!")
+    assert agent.state == CONFIRMED
+    assert "$" not in reply  # no fresh quote
+
+
+def test_followup_after_decline_keeps_final_state():
+    agent = BookingAgent()
+    agent.reply("Paris, 2027-03-15, 3 nights")
+    agent.reply("No thanks")
+    assert agent.state == CLOSED
+    reply = agent.reply("Have a good one")
+    assert agent.state == CLOSED
+    assert "$" not in reply
+
+
 def test_agent_never_echoes_customer_text_verbatim():
     agent = BookingAgent()
     lines = ["Paris", "2027-03-15, 3 nights", "yes"]

@@ -210,6 +210,11 @@ class BookingAgent:
     def reply(self, text: str) -> str:
         lowered = text.lower()
 
+        # Once the conversation has ended, keep it ended: a farewell is not
+        # a new booking request.
+        if self.state in (CONFIRMED, CLOSED):
+            return "Thank you for stopping by StayBooker — have a great day!"
+
         if self.state == QUOTE:
             if _DECLINE_RE.search(lowered) or _NEGATED_BOOK_RE.search(lowered):
                 return self._close()
